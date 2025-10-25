@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Video chúc 20/10 - Aoi Yuta</title>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body{font-family:'Quicksand',Inter,system-ui,Segoe UI,Roboto,Arial;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:linear-gradient(180deg,#181824,#232336);overflow:hidden}
+    .stage{width:100vw;height:100vh;background:#181824;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center}
+    #introBox{min-height:100vh;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}
+    #mainBox{min-height:100vh;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center}
+    canvas{background:#181824;display:block;margin:0 auto;height:80vh;width:auto}
+    .controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+    button{background:#ff4d8b;color:#fff;border:0;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600;box-shadow:0 4px 16px rgba(255,77,139,0.10)}
+    .secondary{background:#fff;color:#6b3a5b;border:1px solid rgba(160,120,140,0.12)}
+    input[type=number]{width:80px;padding:8px;border-radius:8px;border:1px solid #e8d6df}
+    label{font-size:14px;color:#6b3a5b}
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div id="introBox">
+      <h2 style="color:#ff4d8b;margin:6px 0 18px 0;font-family:'Dancing Script',cursive;font-size:3.5em;text-shadow:0 0 20px rgba(255,77,139,0.8)">Aoi Yuta có iu tui kh?</h2>
+      <div id="introChoices" style="font-size:1.2em;margin-bottom:18px;">
+        <label style="margin-right:40px;cursor:pointer;font-size:2em;color:#fff;text-shadow:0 0 10px rgba(255,255,255,0.8)">
+          <input type="checkbox" id="chkCo" style="width:40px;height:40px;vertical-align:middle;margin-right:12px"> Có
+        </label>
+        <label style="cursor:pointer;font-size:2em;color:#fff;text-shadow:0 0 10px rgba(255,255,255,0.8)">
+          <input type="checkbox" id="chkDeo" style="width:40px;height:40px;vertical-align:middle;margin-right:12px"> Đéo
+        </label>
+      </div>
+      <div id="introWarn" style="color:#ff4d8b;font-weight:600;display:none;margin-bottom:10px;font-size:1.8em;text-shadow:0 0 15px rgba(255,77,139,0.8)"></div>
+    </div>
+
+      <div id="mainBox" style="display:none">
+      <h2 style="color:#ff4d8b;margin:6px 0 24px 0;font-family:'Dancing Script',cursive;font-size:3em;text-shadow:0 0 20px rgba(255,77,139,0.8)">Lời nhắn 20/10 dành cho Aoi Yuta</h2>
+      <canvas id="c" width="1200" height="600"></canvas>
+      <div class="controls" style="margin-top:24px">
+        <label style="align-self:center;color:#fff;font-size:1.2em;text-shadow:0 0 10px rgba(255,255,255,0.8)">
+          Khoảng cách giữa câu (s): 
+          <input id="gap" type="number" value="2" min="0.5" step="0.1" style="font-size:1.1em;width:100px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:8px 12px;border-radius:8px">
+        </label>
+      </div>
+    </div>
+  </div>
+
+<script>
+// Nội dung lời nhắn từng câu
+const messages = [
+  "Tui code cái nì dự tính cũm nhanh...",
+  "Kh ngờ đến giờ mới kịp để chúc 20/10 :<",
+  "Xin lỗi nhiều nha :c",
+  "Aoi Yuta à, tui cảm ơn vì tất cả những điều tuyệt vời cậu đã làm cho tui.",
+  "Tui thật sự biết ơn vì đã được gặp Aoi Yuta trong cuộc đời này.",
+  "Những khoảnh khắc bên cậu đều rất đặc biệt và ý nghĩa với tui.",
+  "Có những lúc tui chỉ mong Aoi Yuta đừng lạnh nhạt với tui thôi...",
+  "Tui luôn trân trọng từng phút giây được ở bên cạnh Aoi Yuta.",
+  "Mong Aoi Yuta sẽ tiếp tục cw cho tui nha =)))",
+  "Tui iu Aoi Yuta lắm! Thật đấy!",
+  "Chúc Aoi Yuta ngày 20/10 thật hạnh phúc và rạng rỡ nhé!",
+  "Tui sẽ luôn ở đây chờ Aoi Yuta."
+];
+
+// Elements
+const introBox = document.getElementById('introBox');
+const mainBox = document.getElementById('mainBox');
+const introWarn = document.getElementById('introWarn');
+const chkCo = document.getElementById('chkCo');
+const chkDeo = document.getElementById('chkDeo');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const gapInput = document.getElementById('gap');
+
+const W = canvas.width, H = canvas.height;
+
+// Hiệu ứng trái tim và tuyết rơi
+const hearts = [];
+const snows = [];
+
+function spawnSnow() {
+  const x = Math.random()*W;
+  const r = 1.5 + Math.random()*2;
+  const speed = 0.5 + Math.random()*1;
+  snows.push({x,y:-10,r,speed,alpha:0.7+Math.random()*0.3,dx:Math.random()*0.8-0.4});
+}
+
+function spawnHeart() {
+  const x = 60 + Math.random()*(W-120);
+  const size = 18 + Math.random()*22;
+  const speed = 0.7 + Math.random()*1.2;
+  const color = ["#ff4d8b","#ff9ab3","#ffd6e0"][Math.floor(Math.random()*3)];
+  hearts.push({x,y:-30,size,speed,color,alpha:0.7+Math.random()*0.3,dx:Math.random()*1.2-0.6});
+}
+
+function drawSnows() {
+  for(const s of snows){
+    ctx.save();
+    ctx.globalAlpha = s.alpha;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, 2*Math.PI);
+    ctx.shadowColor = '#fff';
+    ctx.shadowBlur = 15;
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    // Double glow effect
+    ctx.shadowBlur = 8;
+    ctx.globalAlpha = s.alpha * 0.7;
+    ctx.fill();
+    ctx.restore();
+    s.y += s.speed;
+    s.x += s.dx;
+    s.alpha *= 0.998;
+  }
+  while(snows.length>0 && snows[0].y>H+10) snows.shift();
+}
+
+function drawHearts() {
+  for(const h of hearts){
+    ctx.save();
+    ctx.globalAlpha = h.alpha;
+    ctx.font = `${h.size}px 'Dancing Script',cursive`;
+    ctx.fillStyle = h.color;
+    ctx.shadowColor = h.color;
+    ctx.shadowBlur = 20;
+    ctx.fillText('❤', h.x, h.y);
+    // Double glow effect
+    ctx.shadowBlur = 10;
+    ctx.globalAlpha = h.alpha * 0.7;
+    ctx.fillText('❤', h.x, h.y);
+    ctx.restore();
+    h.y += h.speed;
+    h.x += h.dx;
+    h.alpha *= 0.998;
+  }
+  while(hearts.length>0 && hearts[0].y>H+40) hearts.shift();
+}
+
+let bgFrame = 0;
+function drawBackground() {
+  bgFrame++;
+  // Background
+  ctx.fillStyle = '#181824';
+  ctx.fillRect(0, 0, W, H);
+  
+  // Border glow
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,255,255,${0.15+0.1*Math.abs(Math.sin(bgFrame/80))})`;
+  ctx.lineWidth = 8;
+  ctx.shadowColor = '#fff';
+  ctx.shadowBlur = 15;
+  roundRect(ctx,8,8,W-16,H-16,12,false,true);
+  ctx.restore();
+  
+  // Effects
+  if(Math.random()<0.22) spawnSnow();
+  if(Math.random()<0.18) spawnHeart();
+  drawSnows();
+  drawHearts();
+}
+
+function roundRect(ctx,x,y,w,h,r,fill,stroke){
+  if(typeof r==='undefined') r=5; if(typeof r==='number') r={tl:r,tr:r,br:r,bl:r};
+  ctx.beginPath(); ctx.moveTo(x+r.tl,y); ctx.lineTo(x+w-r.tr,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r.tr); ctx.lineTo(x+w,y+h-r.br); ctx.quadraticCurveTo(x+w,y+h,x+w-r.br,y+h); ctx.lineTo(x+r.bl,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r.bl); ctx.lineTo(x,y+r.tl); ctx.quadraticCurveTo(x,y,x+r.tl,y);
+  ctx.closePath();
+  if(fill) ctx.fill(); if(stroke) ctx.stroke();
+}
+
+function drawMessage(text, alpha=1, scale=1, typingLen=null) {
+  drawBackground();
+  // title small
+  ctx.save();
+  ctx.shadowColor = '#fff';
+  ctx.shadowBlur = 25;
+  ctx.font = '32px "Dancing Script",cursive';
+  ctx.textAlign = 'center';
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = '#fff';
+  ctx.fillText('Dành tặng', W/2 - 80, 64);
+  ctx.fillStyle = '#ff4d8b';
+  ctx.shadowColor = '#ff4d8b';
+  ctx.fillText('Aoi Yuta', W/2 + 60, 64);
+  ctx.restore();
+  
+  // heart accent with double glow
+  ctx.save();
+  ctx.font = '38px "Dancing Script",cursive';
+  ctx.globalAlpha = 0.85;
+  ctx.shadowColor = '#ff4d8b';
+  ctx.shadowBlur = 25;
+  ctx.fillStyle = '#ff4d8b';
+  ctx.fillText('❤', W/2, 110);
+  // Second glow layer
+  ctx.shadowBlur = 15;
+  ctx.globalAlpha = 0.6;
+  ctx.fillText('❤', W/2, 110);
+  ctx.restore();
+  
+  // message with glowing text
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W/2, H/2+20);
+  ctx.scale(scale, scale);
+  ctx.font = '28px "Quicksand", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#fff';
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = '#fff';
+  let showText = text;
+  if(typingLen!==null) showText = text.slice(0, typingLen);
+  wrapText(ctx, showText, 0, 0, 700, 38);
+  ctx.restore();
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' '); let line=''; let test; let ty = y;
+  for(let n=0;n<words.length;n++){
+    const testLine = line + words[n] + ' ';
+    const metrics = ctx.measureText(testLine); const testWidth = metrics.width;
+    if(testWidth > maxWidth && n>0){
+      ctx.fillText(line.trim(), x, ty);
+      line = words[n] + ' ';
+      ty += lineHeight;
+    } else { line = testLine; }
+  }
+  ctx.fillText(line.trim(), x, ty);
+}
+
+// Intro handlers
+function showMainBox() {
+  introBox.style.display = 'none';
+  mainBox.style.display = '';
+  initCanvas();
+  // Auto start animation
+  setTimeout(() => playBtn.click(), 100);
+}
+
+chkCo.addEventListener('change', function() {
+  if (chkCo.checked) {
+    chkDeo.checked = false;
+    showMainBox();
+  }
+});
+
+chkDeo.addEventListener('change', function() {
+  if (chkDeo.checked) {
+    chkCo.checked = false;
+    introWarn.style.display = '';
+    introWarn.textContent = 'Kh iu cũng phải iu, chọn lại cho tao 😡';
+    setTimeout(() => {
+      introWarn.style.display = 'none';
+      document.getElementById('introChoices').innerHTML = `
+          <label style="margin-right:24px;cursor:pointer;font-size:1.25em">
+            <input type="checkbox" id="chkCo2" style="width:28px;height:28px;vertical-align:middle;margin-right:6px"> Có
+          </label>
+          <label style="cursor:pointer;font-size:1.25em">
+            <input type="checkbox" id="chkCo3" style="width:28px;height:28px;vertical-align:middle;margin-right:6px"> Có
+          </label>
+      `;
+      document.getElementById('chkCo2').addEventListener('change', function() {
+        if(this.checked) showMainBox();
+      });
+      document.getElementById('chkCo3').addEventListener('change', function() {
+        if(this.checked) showMainBox();
+      });
+    }, 1000);
+    chkDeo.checked = false;
+  }
+});
+
+async function playSequence(){
+  const gap = Math.max(0.5, parseFloat(gapInput.value)||2);
+  bgFrame = 0; hearts.length=0;
+  for(let i=0;i<messages.length;i++){
+    // Typing effect
+    for(let k=1;k<=messages[i].length;k++){
+      drawMessage(messages[i], 1, 1, k);
+      await sleep(32);
+    }
+    // Glow pulse
+    for(let t=0;t<18;t++){
+      drawMessage(messages[i], 1, 1+0.01*Math.sin(t/2), messages[i].length);
+      await sleep(18);
+    }
+    // Hold
+    const holdFrames = Math.round(gap*60);
+    for(let f=0; f<holdFrames; f++){ drawMessage(messages[i],1,1,messages[i].length); await sleep(16); }
+    // Fade out
+    for(let t=1;t>=0; t-=0.06){ drawMessage(messages[i], t, 1 + 0.03*(1-t), messages[i].length); await sleep(18); }
+  }
+  // final linger
+  for(let t=0;t<60;t++){ drawBackground(); await sleep(16); }
+  drawBackground(); ctx.save(); ctx.fillStyle='#6b3a5b'; ctx.font='20px Quicksand, Arial'; ctx.textAlign='center'; ctx.shadowColor='#ffb6d5'; ctx.shadowBlur=10; ctx.fillText('Hoàn tất — cảm ơn bạn!', W/2, H-36); ctx.restore();
+}
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+function initCanvas() {
+  drawBackground();
+  ctx.save();
+  ctx.fillStyle = '#6b3a5b';
+  ctx.font = '22px Quicksand, Arial';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#ffb6d5';
+  ctx.shadowBlur = 10;
+    drawBackground();
+  ctx.save();
+  ctx.fillStyle = '#fff';
+  ctx.font = '22px Quicksand, Arial';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#fff';
+  ctx.shadowBlur = 15;
+  ctx.fillText('Nhấn "Xem trước" để xem, "Ghi" để tạo video', W/2, H/2);
+  ctx.restore();
+  ctx.restore();
+}
+
+// Auto-play sequence when showing main box
+function showMainBox() {
+  introBox.style.display = 'none';
+  mainBox.style.display = '';
+  initCanvas();
+  // Start animation automatically
+  playSequence();
+}
+
+// Initial draw if main box is visible
+if(mainBox.style.display !== 'none') {
+  initCanvas();
+}
+</script>
+</body>
+</html>
